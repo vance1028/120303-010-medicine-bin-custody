@@ -1,0 +1,171 @@
+{
+  "bins": [
+    {
+      "id": "c1",
+      "tareKg": [
+        3,
+        3.2
+      ],
+      "seal": "K1"
+    },
+    {
+      "id": "c2",
+      "tareKg": [
+        3.4,
+        3.6
+      ],
+      "seal": "K2"
+    },
+    {
+      "id": "c3",
+      "tareKg": [
+        2.9,
+        3.1
+      ],
+      "seal": "K3"
+    }
+  ],
+  "cabinetLogs": [
+    {
+      "id": "j1",
+      "cabinet": "mu",
+      "pos": 11,
+      "kind": "present",
+      "bin": "c1"
+    },
+    {
+      "id": "j2",
+      "cabinet": "mu",
+      "pos": 12,
+      "kind": "mass",
+      "kg": 12.7,
+      "stable": true
+    },
+    {
+      "id": "j3",
+      "cabinet": "mu",
+      "pos": 14,
+      "kind": "present",
+      "bin": "c2"
+    },
+    {
+      "id": "j4",
+      "cabinet": "mu",
+      "pos": 15,
+      "kind": "mass",
+      "kg": 3.5,
+      "stable": true
+    },
+    {
+      "id": "j5",
+      "cabinet": "mu",
+      "pos": 13,
+      "kind": "mass",
+      "kg": 18,
+      "stable": false
+    },
+    {
+      "id": "k1",
+      "cabinet": "mx",
+      "pos": 1,
+      "kind": "present",
+      "bin": "c3"
+    },
+    {
+      "id": "k2",
+      "cabinet": "mx",
+      "pos": 2,
+      "kind": "mass",
+      "kg": 9,
+      "stable": true
+    }
+  ],
+  "vehicleReceipts": [
+    {
+      "id": "v1",
+      "truck": "V5",
+      "seal": "K1",
+      "action": "take"
+    },
+    {
+      "id": "v2",
+      "truck": "V5",
+      "seal": "K3",
+      "action": "take"
+    }
+  ],
+  "weighing": [
+    {
+      "seal": "K1",
+      "scale": "A",
+      "kg": 12.4,
+      "stable": true
+    },
+    {
+      "seal": "K3",
+      "scale": "B",
+      "kg": 10.1,
+      "stable": true
+    },
+    {
+      "seal": "K3",
+      "scale": "A",
+      "kg": 9.7,
+      "stable": true
+    }
+  ],
+  "scaleChecks": [
+    {
+      "id": "A",
+      "errorKg": 0.08
+    },
+    {
+      "id": "B",
+      "errorKg": null
+    }
+  ],
+  "zones": [
+    {
+      "cabinet": "mu",
+      "pickupKg": 9
+    },
+    {
+      "cabinet": "mx",
+      "pickupKg": 6
+    }
+  ],
+  "manifest": [
+    {
+      "id": "p4",
+      "seal": "K1",
+      "source": "mu",
+      "truck": "V5",
+      "kind": "released"
+    },
+    {
+      "id": "p5",
+      "seal": "K3",
+      "source": "mx",
+      "truck": "V5",
+      "kind": "released"
+    }
+  ],
+  "arrival": [
+    {
+      "seal": "K1",
+      "hub": "N"
+    },
+    {
+      "seal": "K3",
+      "hub": "N"
+    }
+  ],
+  "disputes": [
+    {
+      "seal": "K3",
+      "id": "w9",
+      "action": "reweigh",
+      "scale": "A"
+    }
+  ]
+}
