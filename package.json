@@ -7,6 +7,8 @@
     "node": ">=24 <25"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "start": "node src/server.mjs",
+    "replay": "node src/cli.mjs replay inputs.json"
   }
 }

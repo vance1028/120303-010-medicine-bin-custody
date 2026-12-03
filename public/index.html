@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>回收箱封箱交接与净重清算 · 本地工作台</title>
+<style>
+  :root {
+    --bg:#f4f6f8; --card:#ffffff; --ink:#1f2933; --muted:#66788a; --line:#e2e8f0;
+    --brand:#0f766e; --brand-ink:#ffffff; --ok:#15803d; --warn:#b45309; --bad:#b91c1c;
+    --info:#1d4ed8; --chip:#eef2f6; --shadow:0 1px 3px rgba(15,23,42,.08),0 1px 2px rgba(15,23,42,.06);
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.55 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:linear-gradient(120deg,#0f766e,#115e59); color:#fff; padding:14px 22px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; font-weight:700; letter-spacing:.5px; }
+  header .sub { opacity:.85; font-size:12.5px; }
+  header .spacer { flex:1; }
+  .badge { display:inline-block; padding:2px 9px; border-radius:999px; font-size:12px; font-weight:600; }
+  .badge.ok { background:#dcfce7; color:#166534; }
+  .badge.warn { background:#fef3c7; color:#92400e; }
+  .badge.bad { background:#fee2e2; color:#991b1b; }
+  .badge.info { background:#dbeafe; color:#1e40af; }
+  .badge.muted { background:var(--chip); color:var(--muted); }
+  button { font:inherit; border:1px solid var(--line); background:#fff; color:var(--ink); padding:6px 12px; border-radius:8px; cursor:pointer; transition:.12s; }
+  button:hover { border-color:var(--brand); color:var(--brand); }
+  button.primary { background:var(--brand); border-color:var(--brand); color:var(--brand-ink); }
+  button.primary:hover { filter:brightness(1.08); color:#fff; }
+  button.danger { color:var(--bad); border-color:#fecaca; }
+  button.danger:hover { background:#fef2f2; border-color:var(--bad); color:var(--bad); }
+  button.sm { padding:3px 9px; font-size:12.5px; border-radius:6px; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  main { padding:18px 22px 60px; max-width:1440px; margin:0 auto; }
+  section.card { background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); padding:16px 18px; margin-bottom:18px; }
+  section.card > h2 { font-size:15.5px; margin:0 0 4px; display:flex; align-items:center; gap:10px; }
+  section.card > .hint { color:var(--muted); font-size:12.5px; margin:0 0 12px; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+  .grid2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+  @media (max-width:1080px){ .grid3,.grid2 { grid-template-columns:1fr; } }
+  .col { border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:#fbfcfe; min-height:120px; }
+  .col h3 { margin:0 0 8px; font-size:13.5px; display:flex; justify-content:space-between; }
+  .item { border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin-bottom:8px; background:#fff; font-size:13px; }
+  .item .t { font-weight:600; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .item .m { color:var(--muted); font-size:12.5px; margin-top:3px; word-break:break-all; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th,td { text-align:left; padding:7px 9px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:12px; white-space:nowrap; background:#f8fafc; }
+  tr.clickable { cursor:pointer; }
+  tr.clickable:hover td { background:#f0fdfa; }
+  .forms { display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; margin-top:10px; }
+  label.f { display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--muted); }
+  input,select,textarea { font:inherit; padding:6px 9px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); min-width:110px; }
+  textarea { width:100%; min-height:90px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px; }
+  .toast { position:fixed; right:20px; bottom:20px; max-width:460px; background:#0f172a; color:#fff; padding:11px 15px; border-radius:10px; font-size:13px; box-shadow:0 8px 30px rgba(0,0,0,.25); opacity:0; transform:translateY(10px); transition:.2s; pointer-events:none; z-index:50; white-space:pre-wrap; }
+  .toast.show { opacity:1; transform:none; }
+  .toast.err { background:#7f1d1d; }
+  .timeline { list-style:none; margin:8px 0 0; padding:0; border-left:2px solid var(--line); }
+  .timeline li { position:relative; padding:2px 0 10px 16px; font-size:12.5px; }
+  .timeline li::before { content:''; position:absolute; left:-6px; top:7px; width:9px; height:9px; border-radius:50%; background:var(--brand); }
+  .muted { color:var(--muted); }
+  .mono { font-family:ui-monospace,Menlo,Consolas,monospace; }
+  .row-actions { display:flex; gap:6px; flex-wrap:wrap; }
+  .kbd { background:var(--chip); border-radius:5px; padding:0 6px; font-size:12px; }
+  details.detail { margin-top:8px; }
+  details.detail summary { cursor:pointer; color:var(--brand); font-size:12.5px; }
+  .pill-group { display:inline-flex; gap:6px; flex-wrap:wrap; }
+  .stat { font-size:22px; font-weight:700; }
+  .stat-label { font-size:12px; color:var(--muted); }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin-bottom:6px; }
+  .statbox { background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .hidden { display:none !important; }
+  code.inline { background:var(--chip); padding:1px 6px; border-radius:5px; font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>药品回收箱 · 封箱交接与净重清算工作台</h1>
+    <div class="sub">本地 Node.js 服务 · 仅处理回收箱与合成载荷 · 不记录居民与药物信息</div>
+  </div>
+  <span id="health" class="badge muted">连接中…</span>
+  <span class="spacer"></span>
+  <label class="f" style="color:#dbeafe;flex-direction:row;align-items:center;gap:6px;">
+    <input id="autoRefresh" type="checkbox" checked style="min-width:auto;"> 自动刷新 4s
+  </label>
+  <button class="primary" onclick="refreshAll()">刷新</button>
+  <button onclick="loadInputs()">导入 inputs.json</button>
+</header>
+
+<main>
+  <div class="stats" id="stats"></div>
+
+  <section class="card">
+    <h2>下一次排车看板 <span class="muted" style="font-weight:400;font-size:12.5px">按实物保管位置分类</span></h2>
+    <p class="hint">待原地起运（含取消后风险等待找回）／已在车上与中转在途／已经清空。柜内空替换箱在下方「箱柜」区显示公共服务状态。</p>
+    <div class="grid3" id="board"></div>
+  </section>
+
+  <section class="card">
+    <h2>岗位待办 <span class="badge info" id="taskCount"></span></h2>
+    <p class="hint">社区排车核查、司机签收、中转交接、集中点接收与补秤、结算重开与部分确认可由不同岗位接续办理。</p>
+    <div id="workqueue"></div>
+  </section>
+
+  <section class="card">
+    <h2>箱柜设备与满载判定</h2>
+    <p class="hint">箱柜端总重仅用于排取运单：关门冲击的未稳定尖峰排除；按设备时序 pos 把迟到重量归属到旧箱体世代；换空箱后用新箱皮重区间计算。</p>
+    <div id="cabinets"></div>
+    <div class="forms">
+      <label class="f">柜机<input id="doorCab" value="mu" style="width:90px"></label>
+      <label class="f">动作
+        <select id="doorState"><option value="open">投递口开</option><option value="close">投递口关</option></select>
+      </label>
+      <label class="f">设备时序 pos<input id="doorPos" type="number" placeholder="可选" style="width:90px"></label>
+      <button onclick="postDoor()">记录开合</button>
+      <span style="width:18px"></span>
+      <label class="f">换箱柜机<input id="repCab" value="mu" style="width:80px"></label>
+      <label class="f">新箱体号<input id="repBin" placeholder="c4" style="width:80px"></label>
+      <label class="f">新封签<input id="repSeal" placeholder="K4" style="width:70px"></label>
+      <label class="f">皮重下限<input id="repT0" type="number" step="0.01" placeholder="2.8" style="width:80px"></label>
+      <label class="f">皮重上限<input id="repT1" type="number" step="0.01" placeholder="3.0" style="width:80px"></label>
+      <button class="primary" onclick="replaceBin()">登记换空箱</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>运单与排车</h2>
+    <div id="orders"></div>
+    <div class="forms">
+      <label class="f">柜机（或留空用封签）<input id="dispatchCab" placeholder="mu" style="width:90px"></label>
+      <label class="f">箱体号（可选）<input id="dispatchBin" placeholder="c1" style="width:80px"></label>
+      <label class="f">封签（无柜机时）<input id="dispatchSeal" placeholder="K1" style="width:70px"></label>
+      <label class="f">车辆号<input id="dispatchTruck" placeholder="V5" style="width:80px"></label>
+      <label class="f">值班备注<input id="dispatchNote" placeholder="可选" style="width:160px"></label>
+      <label class="f" style="flex-direction:row;align-items:center;gap:5px;"><input id="dispatchForce" type="checkbox" style="min-width:auto"> 重量跨线仍强制排单</label>
+      <button class="primary" onclick="createDispatch()">排取运单并交车</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>批次 · 封签谱系 · 交接时间线</h2>
+    <p class="hint">点击行查看保管时间线、重量证据、最初签收事实与当前清算。封签 K3→K9 为中转破封换容器，指向同一批实物，净重不重复累计。</p>
+    <div id="batches"></div>
+  </section>
+
+  <section class="card">
+    <h2>中转场与车辆</h2>
+    <div class="grid2">
+      <div id="transit"></div>
+      <div>
+        <div class="forms" style="margin-top:0">
+          <label class="f">类型
+            <select id="hoKind"><option value="exit">签出 exit</option><option value="enter">接车 enter</option></select>
+          </label>
+          <label class="f">中转场<input id="hoTransfer" placeholder="L5" style="width:70px"></label>
+          <label class="f">车辆<input id="hoTruck" placeholder="V5" style="width:70px"></label>
+          <label class="f">槽位<input id="hoSlot" placeholder="left" style="width:80px"></label>
+          <label class="f">封签<input id="hoSeal" placeholder="K1" style="width:70px"></label>
+          <button class="primary" onclick="handover()">提交交接扫描</button>
+        </div>
+        <div class="forms">
+          <label class="f">破封场<input id="rsTransfer" placeholder="L6" style="width:70px"></label>
+          <label class="f">原封签<input id="rsPrior" placeholder="K3" style="width:70px"></label>
+          <label class="f">新封签<input id="rsNew" placeholder="K9" style="width:70px"></label>
+          <label class="f">新容器号(可选)<input id="rsBin" placeholder="c9" style="width:70px"></label>
+          <label class="f">新皮重区间<input id="rsTare" placeholder="2.9,3.1" style="width:100px"></label>
+          <button onclick="reseal()">破封换容器</button>
+        </div>
+        <div class="forms">
+          <label class="f">车载称车辆<input id="bwTruck" placeholder="V5" style="width:70px"></label>
+          <label class="f">车斗总重 kg<input id="bwKg" type="number" step="0.01" placeholder="20.8" style="width:90px"></label>
+          <label class="f">秤号<input id="bwScale" placeholder="B" style="width:60px"></label>
+          <button onclick="bedWeight()">提交车斗总重</button>
+        </div>
+        <p class="hint" style="margin-top:8px">车斗总重无法证明哪只箱在车时，有明确槽位+封签的箱仍可交接；同一箱在 exit 与 enter 空档期不会被两车同时处置。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>集中点接收 · 争议补秤</h2>
+    <div class="grid2">
+      <div id="receptions"></div>
+      <div id="disputes"></div>
+    </div>
+    <div class="forms">
+      <label class="f">到件封签<input id="arrSeal" placeholder="K1" style="width:80px"></label>
+      <label class="f">集中点<input id="arrHub" placeholder="N" style="width:70px"></label>
+      <button onclick="createArrival()">登记到件扫描</button>
+      <span style="width:14px"></span>
+      <label class="f">补秤争议单<input id="rwDispute" placeholder="w9" style="width:80px"></label>
+      <label class="f">独立秤号<input id="rwScale" placeholder="A" style="width:60px"></label>
+      <label class="f">读数 kg<input id="rwKg" type="number" step="0.01" placeholder="9.7" style="width:80px"></label>
+      <button class="primary" onclick="reweigh()">补交独立秤读数</button>
+      <button onclick="recheck('ok')">封签核对一致</button>
+      <button class="danger" onclick="recheck('mismatch')">封签不一致</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>中心结算 · 净重清算</h2>
+    <p class="hint">按称重凭据（如 weighGroups）接收数箱；秤缺校验的凭据支撑的结算可整体重开并作废依赖确认；合箱总量只支撑整组应付确认，逐封签份额可待核查、由不同岗位接续。</p>
+    <div id="settlements"></div>
+    <div class="forms">
+      <label class="f">结算单<input id="cfId" placeholder="s84" style="width:90px"></label>
+      <label class="f">确认范围
+        <select id="cfScope"><option value="group">整组总量</option><option value="seal">单个封签</option><option value="batch">批次</option></select>
+      </label>
+      <label class="f">封签/批次<input id="cfTarget" placeholder="K1" style="width:80px"></label>
+      <label class="f">确认净重 kg（可空=按证据区间）<input id="cfNet" type="number" step="0.01" placeholder="可选" style="width:150px"></label>
+      <button class="primary" onclick="confirmSettlement()">办理部分净重确认</button>
+      <button class="danger" onclick="reopenSettlement()">重开结算</button>
+      <label class="f">新复核凭据组<input id="cfGroup" placeholder="wg-2" style="width:80px"></label>
+      <button onclick="correctCredential()">换复核凭据并重开</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>设备来件接入（/packets）</h2>
+    <p class="hint">与 <code class="inline">node tools/device-feed.mjs send inputs.json &lt;流名&gt; http://127.0.0.1:&lt;端口&gt;/packets</code> 同一契约。</p>
+    <div class="forms" style="margin-top:0">
+      <label class="f">数据流名<input id="pkStream" value="cabinetLogs" style="width:160px"></label>
+      <button class="primary" onclick="postPacket()">发送一条 {stream,record}</button>
+    </div>
+    <textarea id="pkRecord" style="margin-top:8px">{
+  "id": "demo-1",
+  "cabinet": "mu",
+  "pos": 99,
+  "kind": "mass",
+  "kg": 12.7,
+  "stable": true
+}</textarea>
+  </section>
+
+  <section class="card">
+    <h2>最近事件流水</h2>
+    <div id="events" style="max-height:340px;overflow:auto"></div>
+  </section>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(msg, isErr) { const t = $('toast'); t.textContent = msg; t.className = 'toast show' + (isErr ? ' err' : ''); clearTimeout(t._timer); t._timer = setTimeout(() => t.className = 'toast', 4200); }
+async function api(path, opts = {}) {
+  const res = await fetch(path, { headers: {'content-type':'application/json', ...(opts.headers||{})}, ...opts, body: opts.body ? JSON.stringify(opts.body) : undefined });
+  let data = null; try { data = await res.json(); } catch {}
+  if (!res.ok) { const msg = data?.error?.message || ('HTTP ' + res.status); const err = new Error(msg); err.data = data; throw err; }
+  return data;
+}
+function badge(status) {
+  const map = { full:['ok','满载'], 'not-full':['muted','未满'], review:['warn','待核查'], unknown:['muted','未知'], 'unstable-only':['bad','仅不稳定'], 'no-reading':['muted','无读数'],
+    resolved:['ok','已解决'], 'reweigh-done':['info','补秤已核实'], 'reweigh-indicative':['warn','补秤未校验'], open:['warn','待办理'], escalated:['bad','不一致升级'],
+    accepted:['ok','已接收'], review_dec:['warn','核查中'], 'received-accepted':['ok','已接收'], 'center-review':['warn','集中待核查'], 'at-center':['info','已到集中点'],
+    cleared:['ok','已清空'], 'awaiting-recovery':['bad','原地等待找回'], 'waiting-pickup':['warn','待起运'], 'on-truck':['info','在车上'], 'transfer-gap':['warn','中转空档'], 'transfer-resealed':['info','已换容器'],
+    provisional:['warn','暂记'], reopened:['bad','已重开'], confirmed:['ok','已确认'], 'partially-confirmed':['info','部分确认'], planned:['muted','计划'], released:['info','已发放'], taken:['ok','已签收'], cancelled:['bad','已取消'] };
+  const [cls, label] = map[status] || ['muted', status || '-'];
+  return `<span class="badge ${cls}">${esc(label)}</span>`;
+}
+function netText(r) { return Array.isArray(r) ? `[${r[0]}, ${r[1]}] kg` : '—'; }
+
+async function refreshAll() {
+  try {
+    const d = await api('/api/dashboard');
+    $('health').textContent = '服务正常 · ' + new Date().toLocaleTimeString(); $('health').className = 'badge ok';
+    renderStats(d.overview); renderBoard(d.board); renderTasks(d.workqueue); renderCabinets(d.cabinets);
+    const [orders, batches, transit, recs, disputes, settles, events] = await Promise.all([
+      api('/api/orders'), api('/api/batches'), api('/api/transit'), api('/api/receptions'),
+      api('/api/disputes'), api('/api/settlements'), api('/api/events?limit=120')]);
+    renderOrders(orders.items); renderBatches(batches.items); renderTransit(transit);
+    renderReceptions(recs.items); renderDisputes(disputes.items); renderSettlements(settles.items); renderEvents(events.items);
+  } catch (e) { $('health').textContent = '连接失败：' + e.message; $('health').className = 'badge bad'; }
+}
+function renderStats(o) {
+  const boxes = [['柜机',o.cabinets],['批次',o.batches],['运单',o.orders],['结算',o.settlements],['未决争议',o.disputesOpen],['待办',o.workqueue]];
+  $('stats').innerHTML = boxes.map(([l,v]) => `<div class="statbox"><div class="stat">${v??0}</div><div class="stat-label">${l}</div></div>`).join('');
+}
+function renderBoard(board) {
+  $('board').innerHTML = board.groups.map((g) => `<div class="col"><h3><span>${esc(g.label)}</span><span class="badge ${g.key==='cleared'?'ok':g.key==='waiting-origin'?'warn':'info'}">${g.items.length}</span></h3>
+    ${g.items.length ? g.items.map((i) => `<div class="item"><div class="t">${esc(i.currentSeal)} <span class="mono muted">${esc(i.rootSeal !== i.currentSeal ? i.rootSeal + ' → ' : '')}${esc(i.batchId)}</span> ${badge(i.stage)} ${i.risk?'<span class="badge bad">风险</span>':''}</div>
+      <div class="m">${esc(i.stageLabel)}</div>
+      ${i.holder?`<div class="m">保管：${esc(JSON.stringify(i.holder))}</div>`:''}
+      ${i.recoveryCase?`<div class="m">找回：${esc(i.recoveryCase.status)} ${esc(i.recoveryCase.reason||'')}</div>`:''}
+      <div class="row-actions" style="margin-top:6px">
+        ${g.key==='waiting-origin' && i.stage==='awaiting-recovery' ? `<button class="sm primary" onclick="recoveryDispatch('${esc(i.recoveryCase.cancelledOrderId)}')">找回排车</button>`:''}
+        ${i.stage!=='cleared'?`<button class="sm" onclick="receiveBox('${esc(i.rootSeal)}')">接收</button>`:''}
+        ${i.stage!=='cleared'?`<button class="sm" onclick="clearBox('${esc(i.rootSeal)}')">标记清空</button>`:''}
+      </div></div>`).join('') : '<div class="muted">无</div>'}</div>`).join('');
+}
+function renderTasks(tasks) {
+  $('taskCount').textContent = tasks.length + ' 项';
+  const roles = { community:'社区', driver:'运输员', transit:'中转场', center:'集中点', settlement:'结算岗' };
+  $('workqueue').innerHTML = tasks.length ? `<table><tbody>${tasks.map((t)=>`<tr><td style="width:80px"><span class="badge info">${roles[t.role]||t.role}</span></td><td><b>${esc(t.summary)}</b><div class="muted" style="font-size:12px">${esc(t.type)} ${t.seal?'· '+esc(t.seal):''} ${t.settlementId?'· '+esc(t.settlementId):''} ${t.disputeId?'· '+esc(t.disputeId):''} ${t.orderId?'· '+esc(t.orderId):''}</div></td></tr>`).join('')}</tbody></table>` : '<span class="muted">所有岗位暂无待办</span>';
+}
+function renderCabinets(cabs) {
+  $('cabinets').innerHTML = `<table><thead><tr><th>柜机</th><th>调度线</th><th>当前在位</th><th>服务/门</th><th>世代判定</th></tr></thead><tbody>${cabs.map((c)=>`<tr>
+    <td><b>${esc(c.id)}</b></td><td>${c.pickupKg??'—'} kg</td>
+    <td>${esc(c.currentBin??'—')} / ${esc(c.currentSeal??'—')}<div class="muted">${esc(c.service)}</div></td>
+    <td>开 ${c.door.opens} / 关 ${c.door.closes}${c.door.lastState?`（最后:${c.door.lastState==='open'?'开':'关'}）`:''}</td>
+    <td>${c.episodes.map((e)=>`<details class="detail"><summary>${esc(e.bin)}/${esc(e.seal)} ${badge(e.status)} 净重 ${netText(e.netRange)}${e.impactObserved?` <span class="badge bad">冲击×${e.spikes.length}</span>`:''}</summary><div class="m" style="margin-top:4px">${esc(e.reason||'')}<br>主读数：${e.primaryReading?`${e.primaryReading.kg}kg stable=${e.primaryReading.stable}（pos=${e.primaryReading.pos}，归属=${e.primaryReading.attribution}）`:'无'}</div></details>`).join('')}</td></tr>`).join('')}</tbody></table>`;
+}
+function renderOrders(orders) {
+  $('orders').innerHTML = `<table><thead><tr><th>运单</th><th>封签/批次</th><th>来源柜机</th><th>车辆</th><th>状态</th><th>签收</th><th>操作</th></tr></thead><tbody>${orders.map((o)=>`<tr>
+    <td class="mono">${esc(o.id)}${o.recovery?' <span class="badge warn">找回</span>':''}</td>
+    <td class="mono">${esc(o.seal)}</td><td>${esc(o.source??'—')}</td><td>${esc(o.truck??'—')}</td>
+    <td>${badge(o.status)}</td><td>${o.take?`${esc(o.take.truck)} @ ${new Date(o.take.at).toLocaleTimeString()}`:'<span class="muted">未扫描</span>'}</td>
+    <td class="row-actions">${o.status==='planned'?`<button class="sm primary" onclick="releaseOrder('${esc(o.id)}')">发放交车</button>`:''}
+      ${['planned','released'].includes(o.status)?`<button class="sm danger" onclick="cancelOrder('${esc(o.id)}')">预定取货前取消</button>`:''}
+      ${o.status==='cancelled'?`<button class="sm" onclick="recoveryDispatch('${esc(o.id)}')">找回排车</button>`:''}</td></tr>`).join('')}</tbody></table>`;
+}
+function renderBatches(batches) {
+  $('batches').innerHTML = `<table><thead><tr><th>批次/封签谱系</th><th>阶段</th><th>净重证据</th><th>保管位置</th><th>操作</th></tr></thead><tbody>${batches.map((b)=>`<tr class="clickable" onclick="showBatch('${esc(b.id)}')">
+    <td class="mono">${esc(b.rootSeal)}${b.sealChain.length?` → ${b.sealChain.map(c=>esc(c.newSeal)).join(' → ')}`:''}<div class="muted">${esc(b.id)}${b.risk?' · <span style="color:var(--bad)">风险</span>':''}</div></td>
+    <td>${badge(b.stage)}<div class="muted">${esc(b.stageLabel)}</div></td>
+    <td>${netText(b.weight?.netRange)}${b.weight?.best?`<div class="muted">${esc(b.weight.best.scale)} ${b.weight.best.indicatedKg}kg ${b.weight.best.verified?'已校验':'未校验'}${b.weight.best.errorKg!=null?' 误差'+b.weight.best.errorKg:''}</div>`:''}</td>
+    <td class="mono" style="font-size:12px">${esc(JSON.stringify(b.holder))}</td>
+    <td onclick="event.stopPropagation()" class="row-actions"><button class="sm" onclick="receiveBox('${esc(b.rootSeal)}')">接收</button><button class="sm" onclick="reprocess('${esc(b.rootSeal)}')">重办接收</button><button class="sm" onclick="clearBox('${esc(b.rootSeal)}')">清空</button></td></tr>
+    <tr id="detail-${esc(b.id)}" class="hidden"><td colspan="5"><div id="tl-${esc(b.id)}"></div></td></tr>`).join('')}</tbody></table><div id="batchDetailBox"></div>`;
+}
+async function showBatch(id) {
+  const row = $('detail-' + id); const open = !row.classList.contains('hidden');
+  document.querySelectorAll('tr[id^="detail-"]').forEach((r)=>r.classList.add('hidden'));
+  if (open) return;
+  const d = await api('/api/batches/' + encodeURIComponent(id)); const b = d.batch;
+  $('tl-' + id).innerHTML = `<div class="grid2"><div><b>保管时间线</b><ul class="timeline">${b.custody.map(c=>`<li><span class="mono">seq${c.seq}</span> ${esc(c.type)} ${esc(JSON.stringify({truck:c.truck,slot:c.slot,transfer:c.transfer,hub:c.hub,decision:c.decision,orderId:c.orderId,newSeal:c.newSeal,reason:c.reason}).replace(/[{}"]/g,''))}</li>`).join('')}</ul></div>
+  <div><b>最初签收事实</b><pre class="mono" style="font-size:12px;white-space:pre-wrap;background:#f8fafc;padding:8px;border-radius:8px">${esc(JSON.stringify({orders:b.orders, takes:b.takes.map(t=>({id:t.id,truck:t.truck,action:t.action})), arrivals:b.arrivals},null,2))}</pre>
+  <b>当前清算</b><pre class="mono" style="font-size:12px;white-space:pre-wrap;background:#f8fafc;padding:8px;border-radius:8px">${esc(JSON.stringify(b.settlementIds, null, 2))}</pre></div></div>`;
+  row.classList.remove('hidden');
+}
+function renderTransit(t) {
+  const trs = Object.values(t.transfers||{}).map((tr)=>`<div class="item"><div class="t">中转场 <b>${esc(tr.id)}</b></div><div class="m">${tr.events.map(e=>`${esc(e.kind)} ${esc(e.seal)}${e.truck?` ${esc(e.truck)}`:''}${e.slot?` #${esc(e.slot)}`:''}${e.prior?` (原${esc(e.prior)})`:''}`).join('<br>')}</div></div>`).join('');
+  const tks = Object.values(t.trucks||{}).map((tk)=>`<div class="item"><div class="t">车辆 <b>${esc(tk.id)}</b> ${tk.bedReconciliation?badge(tk.bedReconciliation.provable?'ok':'warn'):''}</div>
+    <div class="m">明确在车：${tk.boxes.map(x=>`${esc(x.currentSeal)}@${esc(x.slot??'无槽位')}`).join('、')||'无'}</div>
+    ${tk.bedReconciliation?`<div class="m">车斗总重 ${tk.bedReconciliation.latestBedKg}kg（${esc(tk.bedReconciliation.scale??'?')}，校验=${tk.bedReconciliation.scaleVerified}）${esc(tk.bedReconciliation.note)}</div>`:''}</div>`).join('');
+  $('transit').innerHTML = `<h3 style="margin:0 0 8px;font-size:13.5px">中转场</h3>${trs||'<div class="muted">无</div>'}<h3 style="margin:12px 0 8px;font-size:13.5px">车辆与车斗称</h3>${tks||'<div class="muted">无</div>'}`;
+}
+function renderReceptions(items) {
+  $('receptions').innerHTML = `<table><thead><tr><th>批次</th><th>集中点</th><th>重量证据</th><th>接收决定</th><th>争议</th></tr></thead><tbody>${items.map((r)=>`<tr><td class="mono">${esc(r.rootSeal)}</td><td>${esc(r.reception?.hub??'—')}</td><td>${esc(r.reception?.weightState??'—')}</td><td>${r.reception?.latestDecision?badge(r.reception.latestDecision.decision==='accepted'?'accepted':'review_dec'):'<span class="muted">未办理</span>'}</td><td>${(r.reception?.unresolvedDisputeIds||[]).map(id=>`<span class="badge bad">${esc(id)}</span>`).join('')||'—'}</td></tr>`).join('')}</tbody></table>`;
+}
+function renderDisputes(items) {
+  $('disputes').innerHTML = `<table><thead><tr><th>争议</th><th>封签/秤</th><th>状态</th><th>说明</th></tr></thead><tbody>${items.map((d)=>`<tr><td class="mono">${esc(d.id)}</td><td>${esc(d.seal)} / ${esc(d.scale??'—')}</td><td>${badge(d.statusView?.status)}</td><td class="muted">${esc(d.statusView?.reason||'')}</td></tr>`).join('')}</tbody></table>`;
+}
+function renderSettlements(items) {
+  $('settlements').innerHTML = items.map((st)=>`<div class="item"><div class="t"><span class="mono"><b>${esc(st.id)}</b></span> ${badge(st.status)} <span class="muted">凭据 ${esc(st.credentialId??'—')}｜封签 ${st.seals.map(esc).join(', ')}</span></div>
+    ${st.aggregate?`<div class="m">总量凭据：${esc(st.aggregate.scale??'')} 示值 ${st.aggregate.indicatedGrossKg}kg → 校正 ${st.aggregate.correctedGrossKg}kg（秤校验=${st.aggregate.scaleVerified?'有':'缺失'}）；${st.aggregate.netRange?`总量净额区间 <b>${netText(st.aggregate.netRange)}</b>`:'仅毛重'}。${esc(st.aggregate.note||'')}</div>`:''}
+    <div class="m">份额：${st.shares.map(s=>`${esc(s.rootSeal)}=${badge(s.shareStatus==='confirmed'||s.shareStatus==='covered-by-group-confirmation'?'confirmed':s.shareStatus==='evidence-ready'?'info':'warn')}${s.netRange?netText(s.netRange):''}`).join('　')}</div>
+    ${st.confirmations.length?`<div class="m">确认记录：${st.confirmations.map(c=>`<span class="badge ${c.voided?'bad':'ok'}">${esc(c.scope)} ${esc(c.targetSeal??c.batchId??'整组')} ${c.netKg??(c.netRange?netText(c.netRange):'')}${c.voided?' 作废:'+esc(c.voidReason):''}</span>`).join(' ')}</div>`:''}
+    ${st.reopenHistory.length?`<div class="m" style="color:var(--bad)">重开历史：${st.reopenHistory.map(h=>`${esc(h.reason)}（${esc(h.replacedCredential??'')}→${esc(h.newCredential??'')}）`).join('；')}</div>`:''}
+    <div class="row-actions" style="margin-top:6px"><button class="sm primary" onclick="quickConfirm('${esc(st.id)}','group')">确认整组总量</button><button class="sm" onclick="quickConfirm('${esc(st.id)}','seal','${esc(st.seals[0]||'')}')">确认首个封签份额</button></div>
+  </div>`).join('') || '<div class="muted">暂无结算单（导入 settleWire 或手工创建）</div>';
+}
+function renderEvents(items) {
+  $('events').innerHTML = `<table><tbody>${items.slice().reverse().map((e)=>`<tr><td class="mono" style="width:70px">${e.seq}</td><td style="width:130px">${esc(e.stream)} <span class="muted">${esc(e.source)}</span></td><td class="mono" style="font-size:12px">${esc(JSON.stringify(e.record).slice(0,260))}</td></tr>`).join('')}</tbody></table>`;
+}
+
+// ---- 动作 ----
+async function action(path, body, okMsg) {
+  try { const r = await api(path, { method:'POST', body }); toast(okMsg || ('已办理：' + path)); await refreshAll(); return r; }
+  catch (e) { toast('办理被拒绝：' + e.message, true); }
+}
+function actorBody(extra={}) { return { actor:'工作台', role:'community', ...extra }; }
+function postDoor(){ const pos = $('doorPos').value?Number($('doorPos').value):null; action(`/api/cabinets/${encodeURIComponent($('doorCab').value)}/door`, actorBody({state:$('doorState').value, pos}), '投递口事件已记录'); }
+function replaceBin(){ const tare = [$('repT0').value, $('repT1').value].map(Number); action(`/api/cabinets/${encodeURIComponent($('repCab').value)}/replace-bin`, actorBody({bin:$('repBin').value.trim(), seal:$('repSeal').value.trim(), tareKg: tare.every(Number.isFinite)?tare:undefined, pos:null}), '换箱已登记，柜机恢复公共服务'); }
+function createDispatch(){ action('/api/dispatch', actorBody({cabinet:$('dispatchCab').value.trim()||undefined, bin:$('dispatchBin').value.trim()||undefined, seal:$('dispatchSeal').value.trim()||undefined, truck:$('dispatchTruck').value.trim(), note:$('dispatchNote').value.trim(), force:$('dispatchForce').checked}), '排取运单已发放'); }
+function releaseOrder(id){ action(`/api/dispatch-orders/${encodeURIComponent(id)}/release`, actorBody(), '运单已交车'); }
+function cancelOrder(id){ const reason = prompt('取消原因（预定取货前确认原箱无法上车）：', '现场确认原箱无法上车'); if (reason===null) return; action(`/api/dispatch-orders/${encodeURIComponent(id)}/cancel`, actorBody({reason}), '运单已取消，原封批次转入原地风险等待找回'); }
+function recoveryDispatch(cancelledOrderId){ const truck = prompt('找回运输车辆号：', 'V11'); if(!truck) return; action('/api/recoveries/dispatch', actorBody({cancelledOrderId, truck}), '找回运单已发放'); }
+function handover(){ action('/api/transit/handover', actorBody({kind:$('hoKind').value, transfer:$('hoTransfer').value.trim(), truck:$('hoTruck').value.trim(), slot:$('hoSlot').value.trim(), seal:$('hoSeal').value.trim()}), '中转交接扫描已入账'); }
+function reseal(){ const t = $('rsTare').value.trim().split(',').map(Number); action('/api/transit/reseal', actorBody({transfer:$('rsTransfer').value.trim(), prior:$('rsPrior').value.trim(), seal:$('rsNew').value.trim(), newBinId:$('rsBin').value.trim()||undefined, tareKg:t.length===2&&t.every(Number.isFinite)?t:undefined}), '破封换容器已登记，谱系与原证据已保存'); }
+function bedWeight(){ action('/api/vehicle-scales', actorBody({truck:$('bwTruck').value.trim(), kg:Number($('bwKg').value), scale:$('bwScale').value.trim()||undefined}), '车斗总重已提交'); }
+function createArrival(){ action('/api/arrivals', actorBody({seal:$('arrSeal').value.trim(), hub:$('arrHub').value.trim()}), '到件扫描已登记'); }
+function reweigh(){ action(`/api/disputes/${encodeURIComponent($('rwDispute').value.trim())}/reweigh`, actorBody({scale:$('rwScale').value.trim(), kg:Number($('rwKg').value)}), '补秤读数已关联争议'); }
+function recheck(result){ action(`/api/disputes/${encodeURIComponent($('rwDispute').value.trim())}/recheck-seal`, actorBody({result}), result==='ok'?'封签核对一致':'已登记封签不一致'); }
+function receiveBox(seal){ action('/api/receptions/receive', actorBody({seal}), '接收办理完成'); }
+function reprocess(seal){ action(`/api/receptions/${encodeURIComponent(seal)}/reprocess`, actorBody(), '已按最新证据重新办理接收'); }
+function clearBox(seal){ action(`/api/receptions/${encodeURIComponent(seal)}/clear`, actorBody(), '已标记清空'); }
+function confirmSettlement(){ const net = $('cfNet').value===''?null:Number($('cfNet').value); action(`/api/settlements/${encodeURIComponent($('cfId').value.trim())}/confirm`, actorBody({scope:$('cfScope').value, seal:$('cfTarget').value.trim()||undefined, netKg:net}), '净重确认已入账'); }
+function quickConfirm(id, scope, seal){ action(`/api/settlements/${encodeURIComponent(id)}/confirm`, actorBody({scope, seal: seal||undefined}), '确认已办理'); }
+function reopenSettlement(){ if(!confirm('确认实际重开该结算？依赖旧凭据的确认将作废。')) return; action(`/api/settlements/${encodeURIComponent($('cfId').value.trim())}/reopen`, actorBody({}), '结算已重开'); }
+function correctCredential(){ action(`/api/settlements/${encodeURIComponent($('cfId').value.trim())}/credential`, actorBody({group:$('cfGroup').value.trim()}), '复核凭据已替换并触发重开'); }
+async function postPacket(){ let record; try{ record = JSON.parse($('pkRecord').value); }catch(e){ toast('记录 JSON 非法：'+e.message, true); return; } action('/packets', {stream:$('pkStream').value.trim(), record}, '来件已接入'); }
+async function loadInputs(){ try{ const r = await api('/api/admin/load-inputs',{method:'POST',body:{}}); toast('已导入 inputs.json：'+Object.entries(r.loaded).map(([k,v])=>`${k}+${v.accepted}`).join('，')); await refreshAll(); }catch(e){ toast('导入失败：'+e.message,true); } }
+
+refreshAll();
+setInterval(()=>{ if($('autoRefresh').checked) refreshAll(); }, 4000);
+</script>
+</body>
+</html>
