@@ -167,5 +167,75 @@
       "action": "reweigh",
       "scale": "A"
     }
+  ],
+  "transitWire": [
+    {
+      "id": "tr1",
+      "kind": "exit",
+      "truck": "V5",
+      "slot": "left",
+      "seal": "K1",
+      "transfer": "L5"
+    },
+    {
+      "id": "tr2",
+      "kind": "enter",
+      "truck": "V8",
+      "slot": "front",
+      "seal": "K1",
+      "transfer": "L5"
+    },
+    {
+      "id": "tr3",
+      "kind": "exit",
+      "truck": "V5",
+      "slot": "rear",
+      "seal": "K3",
+      "transfer": "L6"
+    },
+    {
+      "id": "tr4",
+      "kind": "reseal",
+      "seal": "K9",
+      "prior": "K3",
+      "transfer": "L6"
+    }
+  ],
+  "weighGroups": [
+    {
+      "id": "wg-1",
+      "seals": [
+        "K1",
+        "K9"
+      ],
+      "kg": 20.8,
+      "scale": "B"
+    },
+    {
+      "id": "wg-2",
+      "seals": [
+        "K1",
+        "K9"
+      ],
+      "kg": 20.4,
+      "scale": "A"
+    }
+  ],
+  "settleWire": [
+    {
+      "id": "s84",
+      "kind": "received",
+      "seals": [
+        "K1",
+        "K9"
+      ],
+      "group": "wg-1"
+    },
+    {
+      "id": "s85",
+      "kind": "weigh-correct",
+      "replaces": "wg-1",
+      "group": "wg-2"
+    }
   ]
 }

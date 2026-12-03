@@ -15,6 +15,8 @@ test('现场来件包含用于联调的字段关系', () => {
   assert.ok(input.cabinetLogs.some(row => row.kind === 'mass' && !row.stable));
   assert.equal(new Set(input.vehicleReceipts.map(row => row.truck)).size, 1);
   assert.ok(input.weighing.some(row => input.scaleChecks.some(scale => scale.id === row.scale && scale.errorKg === null)));
+  assert.ok(input.transitWire.some(row=>row.kind==='reseal' && input.bins.some(bin=>bin.seal===row.prior)));
+  assert.ok(input.settleWire.some(row=>row.kind==='weigh-correct' && input.weighGroups.some(group=>group.id===row.group && group.seals.length>1)));
 });
 
 test('消息保持资料顺序并原样送达本机接收端', async t => {
